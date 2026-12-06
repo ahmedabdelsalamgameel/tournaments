@@ -51,6 +51,7 @@ const matchSchema = z.object({
   status: z.enum(['scheduled', 'live', 'finished', 'postponed']).optional(),
   kickoff_at: z.string().datetime().optional(),
   venue_id: z.string().uuid().nullable().optional(),
+  penalty_winner_id: z.string().uuid().nullable().optional(),
 }).strict();
 
 r.put('/matches/:id', auth, canManage(tidOfMatch), wrap(async (req, res) => {
@@ -59,7 +60,7 @@ r.put('/matches/:id', auth, canManage(tidOfMatch), wrap(async (req, res) => {
   const merged = { ...cur, ...b };
   if (merged.status === 'finished' && (merged.home_score == null || merged.away_score == null))
     return res.status(400).json({ error: 'scores_required_to_finish' });
-  const m = await patch('matches', req.params.id, b, ['home_score', 'away_score', 'status', 'kickoff_at', 'venue_id']);
+  const m = await patch('matches', req.params.id, b, ['home_score', 'away_score', 'status', 'kickoff_at', 'venue_id', 'penalty_winner_id']);
   res.json(m);
 }));
 

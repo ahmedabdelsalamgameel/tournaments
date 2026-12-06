@@ -7,6 +7,8 @@ import { z } from 'zod';
 import { q, pool, wrap, sign, auth, requireRole, canManage, patch } from './lib.js';
 import matchesRouter from './matches.js';
 import pollsRouter from './polls.js';
+import extrasRouter from './extras.js';
+import knockoutRouter from './knockout.js';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -80,7 +82,9 @@ app.get('/api/teams/:id', wrap(async (req, res) => {
   if (!team) return res.status(404).json({ error: 'not_found' });
   const [players, matches] = await Promise.all([
     q('SELECT * FROM players WHERE team_id=$1 ORDER BY shirt_number', [team.id]),
-    q(`SELECT m.*, v.name_ar AS venue_ar, v.name_en AS venue_en FROM matches m
+    q(`SELECT m.*, v.name_ar AS venue_ar, v.name_en AS venue_en,
+       (SELECT name_ar FROM teams WHERE id=m.home_team_id) AS home_ar, (SELECT name_en FROM teams WHERE id=m.home_team_id) AS home_en,
+       (SELECT name_ar FROM teams WHERE id=m.away_team_id) AS away_ar, (SELECT name_en FROM teams WHERE id=m.away_team_id) AS away_en FROM matches m
        LEFT JOIN venues v ON v.id=m.venue_id
        WHERE m.home_team_id=$1 OR m.away_team_id=$1 ORDER BY m.kickoff_at`, [team.id]),
   ]);
@@ -162,6 +166,8 @@ app.delete('/api/players/:id', auth, canManage(tidOfPlayer), wrap(async (req, re
 
 app.use('/api', matchesRouter);
 app.use('/api', pollsRouter);
+app.use('/api', extrasRouter);
+app.use('/api', knockoutRouter);
 
 // ---------- Errors ----------
 app.use((err, req, res, _next) => {
